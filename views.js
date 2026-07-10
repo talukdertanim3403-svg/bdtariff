@@ -1,10 +1,14 @@
 // ============================================================
-// View router — Home / Categories / Favorites / History / More
+// View router. Bottom nav: home / categories / calculator / becalc / developer.
+// Favorites, history, recently-viewed, and contact are sub-pages
+// reached via links from Home or Developer (no dedicated nav tab).
 // ============================================================
-const VIEWS = ['home', 'categories', 'favorites', 'history', 'more'];
+const NAV_VIEWS = ['home', 'categories', 'calculator', 'becalc', 'developer'];
+const SUB_VIEWS = ['favorites', 'history', 'recently-viewed', 'contact'];
+const ALL_VIEWS = NAV_VIEWS.concat(SUB_VIEWS);
 
 function showView(target){
-  VIEWS.forEach(v => {
+  ALL_VIEWS.forEach(v => {
     const el = document.getElementById('view-' + v);
     if (el) el.hidden = (v !== target);
   });
@@ -15,6 +19,10 @@ function showView(target){
   if (target === 'categories') renderCategoriesView();
   if (target === 'favorites') renderFavoritesPage();
   if (target === 'history') renderHistoryPage();
+  if (target === 'recently-viewed') renderRecentlyViewedPage();
+  if (target === 'calculator' && typeof renderCalculatorView === 'function') renderCalculatorView();
+  if (target === 'becalc' && typeof renderBeCalcView === 'function') renderBeCalcView();
+  if (target === 'developer' && typeof renderDeveloperView === 'function') renderDeveloperView();
 }
 
 document.querySelectorAll('.nav-item[data-nav]').forEach(item => {
@@ -28,7 +36,12 @@ document.querySelectorAll('.nav-item[data-nav]').forEach(item => {
   });
 });
 
-// ---------- Categories ----------
+document.getElementById('favBackBtn').addEventListener('click', () => showView('home'));
+document.getElementById('rvBackBtn').addEventListener('click', () => showView('home'));
+
+// ---------- Categories (full catalogue: browse, search-within, sort) ----------
+let activeCategoryId = null;
+
 function renderCategoriesView(){
   const grid = document.getElementById('categoryGrid');
   const counts = categoryCounts();
@@ -42,22 +55,67 @@ function renderCategoriesView(){
     </button>
   `).join('');
   grid.querySelectorAll('.cat-card').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const list = dataForCategory(btn.getAttribute('data-cat'));
-      const name = btn.querySelector('.cat-name').textContent;
-      currentResults = list;
-      shown = 0;
-      showView('home');
-      document.getElementById('search').value = '';
-      resultsCountEl.innerHTML = `<b>${list.length.toLocaleString()}</b> HS lines in ${escapeHtml(name)}`;
-      resultsEl.innerHTML = '';
-      if (!list.length){
-        resultsEl.innerHTML = `<div class="empty-state"><span class="material-icons">inbox</span><h3>No entries</h3></div>`;
-      } else {
-        appendCards([], false);
-      }
-    });
+    btn.addEventListener('click', () => openCategoryDetail(btn.getAttribute('data-cat'), btn.querySelector('.cat-name').textContent));
   });
+  document.getElementById('categoryDetail').innerHTML = '';
+}
+
+function openCategoryDetail(id, name){
+  activeCategoryId = id;
+  const root = document.getElementById('categoryDetail');
+  root.innerHTML = `
+    <div class="page-header-row" style="padding-top:6px;">
+      <div><h2 style="font-size:16px;">${escapeHtml(name)}</h2><p id="catCount"></p></div>
+      <button class="text-btn" id="catBackBtn"><span class="material-icons">arrow_back</span></button>
+    </div>
+    <div class="mini-toolbar">
+      <div class="mini-search"><span class="material-icons">search</span><input id="catSearch" placeholder="Search within ${escapeHtml(name)}..."></div>
+      <select id="catSort" class="mini-select">
+        <option value="default">Default order</option>
+        <option value="hs">HS code (A–Z)</option>
+        <option value="tti_desc">Tax % (high–low)</option>
+        <option value="tti_asc">Tax % (low–high)</option>
+      </select>
+    </div>
+    <div id="catResults"></div>
+  `;
+  document.getElementById('categoryGrid').style.display = 'none';
+  document.getElementById('catBackBtn').addEventListener('click', () => {
+    document.getElementById('categoryGrid').style.display = '';
+    root.innerHTML = '';
+  });
+  const catSearchEl = document.getElementById('catSearch');
+  const catSortEl = document.getElementById('catSort');
+  const catResultsEl = document.getElementById('catResults');
+
+  function render(){
+    let list = dataForCategory(id);
+    const q = (catSearchEl.value || '').trim().toLowerCase();
+    if (q) list = list.filter(d => d.hs.includes(q) || d._descLower.includes(q));
+    const sort = catSortEl.value;
+    if (sort === 'hs') list = list.slice().sort((a,b) => a.hs.localeCompare(b.hs));
+    else if (sort === 'tti_desc') list = list.slice().sort((a,b) => (b.tti ?? -1) - (a.tti ?? -1));
+    else if (sort === 'tti_asc') list = list.slice().sort((a,b) => (a.tti ?? 9e9) - (b.tti ?? 9e9));
+
+    document.getElementById('catCount').textContent = `${list.length.toLocaleString()} HS lines`;
+    catResultsEl.innerHTML = '';
+    if (!list.length){
+      catResultsEl.innerHTML = `<div class="empty-state"><span class="material-icons">search_off</span><h3>No matches</h3></div>`;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    list.slice(0, 200).forEach(d => frag.appendChild(buildCardEl(d, q ? [q] : [], false)));
+    catResultsEl.appendChild(frag);
+    if (list.length > 200){
+      const note = document.createElement('div');
+      note.className = 'empty-inline';
+      note.textContent = `Showing first 200 of ${list.length.toLocaleString()} — narrow your search to see more.`;
+      catResultsEl.appendChild(note);
+    }
+  }
+  catSearchEl.addEventListener('input', debounce(render, 120));
+  catSortEl.addEventListener('change', render);
+  render();
 }
 
 // ---------- Favorites page (with search + sort) ----------
@@ -97,7 +155,7 @@ function renderFavoritesPage(){
 favSearchEl.addEventListener('input', debounce(renderFavoritesPage, 120));
 favSortEl.addEventListener('change', renderFavoritesPage);
 
-// Build a standalone card element (used on the Favorites page)
+// Build a standalone card element (used on Favorites / Categories / Recently-viewed pages)
 function buildCardEl(d, highlightTerms, wholeWordFlag){
   const card = document.createElement('div');
   card.className = 'card';
@@ -129,6 +187,7 @@ function buildCardEl(d, highlightTerms, wholeWordFlag){
       detail.innerHTML = buildDetail(d);
       detail.dataset.built = '1';
     }
+    if (willOpen) addRecentlyViewed(d.hs);
     detail.style.maxHeight = willOpen ? detail.scrollHeight + 'px' : 0;
   });
 
@@ -147,21 +206,32 @@ function buildCardEl(d, highlightTerms, wholeWordFlag){
   return card;
 }
 
-// Reuse the same mini-btn (copy/print/pdf/share) delegate on the favorites list
-favResultsEl.addEventListener('click', async (e) => {
-  const btn = e.target.closest('.mini-btn');
-  if (!btn) return;
-  e.stopPropagation();
-  const hs = btn.getAttribute('data-hs');
-  const d = DATA.find(x => x.hs === hs);
-  if (!d) return;
-  const action = btn.getAttribute('data-action');
-  if (action === 'copy-hs'){ flashCopied(btn, await copyText(d.hs)); }
-  else if (action === 'copy-summary'){ const ok = await copyText(summaryPlainText(d)); flashCopied(btn, ok); showToast(ok ? 'Summary copied' : 'Could not copy'); }
-  else if (action === 'print'){ printSummary(d); }
-  else if (action === 'pdf'){ downloadSummaryPdf(d); }
-  else if (action === 'share'){ shareSummary(d); }
-});
+// Shared action delegate (copy / print / pdf / share / open-calc) for all standalone-card pages
+function wireCardActionDelegate(container){
+  container.addEventListener('click', async (e) => {
+    const calcBtn = e.target.closest('.calc-cta');
+    if (calcBtn){
+      e.stopPropagation();
+      openCalculatorFor(calcBtn.getAttribute('data-hs'));
+      return;
+    }
+    const btn = e.target.closest('.mini-btn');
+    if (!btn) return;
+    e.stopPropagation();
+    const hs = btn.getAttribute('data-hs');
+    const d = DATA.find(x => x.hs === hs);
+    if (!d) return;
+    const action = btn.getAttribute('data-action');
+    if (action === 'copy-hs'){ flashCopied(btn, await copyText(d.hs)); }
+    else if (action === 'copy-summary'){ const ok = await copyText(summaryPlainText(d)); flashCopied(btn, ok); showToast(ok ? 'Summary copied' : 'Could not copy'); }
+    else if (action === 'print'){ printSummary(d); }
+    else if (action === 'pdf'){ downloadSummaryPdf(d); }
+    else if (action === 'share'){ shareSummary(d); }
+  });
+}
+wireCardActionDelegate(favResultsEl);
+wireCardActionDelegate(document.getElementById('categoryDetail'));
+wireCardActionDelegate(document.getElementById('recentlyViewedResults'));
 
 // ---------- History page (grouped Today / Yesterday / Older) ----------
 const historyResultsEl = document.getElementById('historyResults');
@@ -210,8 +280,8 @@ function renderHistoryPage(){
   historyResultsEl.querySelectorAll('.history-row').forEach(row => {
     row.addEventListener('click', (e) => {
       if (e.target.closest('.history-del')) return;
-      setQuery(row.getAttribute('data-query'));
       showView('home');
+      setQuery(row.getAttribute('data-query'));
     });
   });
   historyResultsEl.querySelectorAll('.history-del').forEach(btn => {
@@ -228,35 +298,28 @@ document.getElementById('clearAllHistory').addEventListener('click', () => {
   showToast('Search history cleared');
 });
 
-// ---------- FAB quick menu ----------
-const fabBtn = document.getElementById('fabBtn');
-const fabMenu = document.getElementById('fabMenu');
-fabBtn.addEventListener('click', () => {
-  const open = fabMenu.hidden;
-  fabMenu.hidden = !open;
-  fabBtn.classList.toggle('open', open);
-});
-fabMenu.querySelectorAll('.fab-mini').forEach(btn => {
-  btn.addEventListener('click', () => {
-    fabMenu.hidden = true;
-    fabBtn.classList.remove('open');
-    const action = btn.getAttribute('data-fab');
-    if (action === 'recent'){ showView('history'); }
-    else if (action === 'favorites'){ showView('favorites'); }
-    else if (action === 'contact'){ showView('more'); openMorePanel('contact'); }
-    else if (action === 'top'){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
-  });
-});
-document.addEventListener('click', (e) => {
-  if (!fabMenu.hidden && !e.target.closest('.fab-wrap')){
-    fabMenu.hidden = true;
-    fabBtn.classList.remove('open');
+// ---------- Recently viewed page ----------
+function renderRecentlyViewedPage(){
+  const root = document.getElementById('recentlyViewedResults');
+  const list = getRecentlyViewed().map(item => DATA.find(x => x.hs === item.hs)).filter(Boolean);
+  if (!list.length){
+    root.innerHTML = `
+      <div class="empty-state">
+        <span class="material-icons">visibility</span>
+        <h3>Nothing viewed yet</h3>
+        <p>HS codes you open will be listed here.</p>
+      </div>`;
+    return;
   }
-});
+  root.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  list.forEach(d => frag.appendChild(buildCardEl(d, [], false)));
+  root.appendChild(frag);
+}
 
 // ---------- Deep-link from manifest shortcuts (?nav=categories etc.) ----------
 (function initFromQuery(){
   const params = new URLSearchParams(location.search);
   const nav = params.get('nav');
-  if (nav && VIEWS.includes(nav) && nav !== 'home') showView(nav);
+  if (nav && NAV_VIEWS.includes(nav) && nav !== 'home') showView(nav);
 })();

@@ -12,7 +12,7 @@ function statusOf(d){
 function summaryPlainText(d){
   const now = new Date();
   const lines = [
-    'Bangladesh Import Tariff Explorer — FY 2026-27',
+    'Customs Tariff Explorer — FY 2026-27',
     `HS Code: ${d.hs}`,
     `Description: ${d.desc}`,
     `Customs Duty (CD): ${fmtPct(d.cd)}`,
@@ -36,7 +36,7 @@ function renderSummaryCard(d){
   card.innerHTML = `
     <div class="summary-header">
       <div>
-        <h2>Bangladesh Import Tariff Explorer</h2>
+        <h2>Customs Tariff Explorer</h2>
         <div class="meta">FY 2026-27 · Duty Structure Summary</div>
       </div>
       <div class="meta" style="text-align:right;">
@@ -90,8 +90,8 @@ async function downloadSummaryPdf(d){
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.setTextColor(21, 101, 192);
-  doc.text('Bangladesh Import Tariff Explorer', margin, y);
+  doc.setTextColor(63, 127, 224);
+  doc.text('Customs Tariff Explorer', margin, y);
   y += 20;
   doc.setFontSize(11);
   doc.setTextColor(90, 90, 90);
@@ -137,7 +137,7 @@ async function downloadSummaryPdf(d){
   y += 20;
 
   doc.setFontSize(13);
-  doc.setTextColor(21, 101, 192);
+  doc.setTextColor(63, 127, 224);
   doc.setFont('helvetica', 'bold');
   doc.text('Total Tax Incidence (TTI)', margin, y);
   doc.text(fmtPct(d.tti), 545 - margin, y, { align: 'right' });
