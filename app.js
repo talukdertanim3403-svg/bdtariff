@@ -39,10 +39,8 @@ const clearBtn = document.getElementById('clearBtn');
 const micBtn = document.getElementById('micBtn');
 const scanBtn = document.getElementById('scanBtn');
 
-document.getElementById('totalCount').textContent = DATA.length.toLocaleString();
-const chapters = new Set(DATA.map(d => d.hs.slice(0,2)));
-document.getElementById('chapterCount').textContent = chapters.size;
-document.getElementById('lastUpdated').textContent = 'FY 26-27';
+const homeSectionsEl = document.getElementById('homeSections');
+const searchResultsWrapEl = document.getElementById('searchResultsWrap');
 
 // ============================================================
 // Core search — filtering and sorting logic reproduced exactly
@@ -55,8 +53,6 @@ function runSearch(recordHistory){
   if (!raw){
     currentResults = [];
     renderHome();
-    resultsCountEl.textContent = '';
-    loadMoreBtn.style.display = 'none';
     return;
   }
 
@@ -141,49 +137,20 @@ function setQuery(text){
 }
 
 // ============================================================
-// Home screen: quick stats already in DOM; recent searches + favorites
+// Home screen — delegates to buildHomeSections() in home.js
 // ============================================================
 function renderHome(){
-  resultsCountEl.textContent = '';
-  const history = getHistory();
-  const favs = getFavorites();
-
-  let html = '';
-
-  html += `<div class="section-title" style="padding-left:2px;">Recent searches</div>`;
-  if (history.length){
-    html += `<div class="chip-row" style="padding:0 0 6px;">` +
-      history.slice(0, 8).map(item => `<div class="chip" data-query="${escapeHtml(item.q)}"><span class="material-icons">history</span>${escapeHtml(item.q)}</div>`).join('') +
-      `</div>`;
-  } else {
-    html += `<div class="empty-state" style="padding:16px 0;"><p>Your recent searches will show up here.</p></div>`;
-  }
-
-  html += `<div class="section-title" style="padding-left:2px;">Favorites</div>`;
-  if (favs.length){
-    html += `<div class="chip-row" style="padding:0 0 6px;">` +
-      favs.map(hs => {
-        const d = DATA.find(x => x.hs === hs);
-        return `<div class="chip fav" data-query="${hs}"><span class="material-icons">star</span>${hs}${d ? ' · ' + fmtPct(d.tti) : ''}</div>`;
-      }).join('') +
-      `</div>`;
-  } else {
-    html += `<div class="empty-state" style="padding:16px 0;"><p>Tap the star on any result to save it here.</p></div>`;
-  }
-
-  resultsEl.innerHTML = html;
-
-  resultsEl.querySelectorAll('.chip[data-query]').forEach(chip => {
-    chip.addEventListener('click', () => setQuery(chip.getAttribute('data-query')));
-  });
-
-  loadMoreBtn.style.display = 'none';
+  searchResultsWrapEl.hidden = true;
+  homeSectionsEl.hidden = false;
+  if (typeof buildHomeSections === 'function') buildHomeSections();
 }
 
 // ============================================================
 // Results rendering (cards)
 // ============================================================
 function render(highlightTerms, raw, wholeWordFlag){
+  homeSectionsEl.hidden = true;
+  searchResultsWrapEl.hidden = false;
   resultsEl.innerHTML = '';
   if (currentResults.length === 0){
     resultsEl.innerHTML = `
@@ -236,6 +203,7 @@ function appendCards(highlightTerms, wholeWordFlag){
         detail.innerHTML = buildDetail(d);
         detail.dataset.built = '1';
       }
+      if (willOpen) addRecentlyViewed(d.hs);
       detail.style.maxHeight = willOpen ? detail.scrollHeight + 'px' : 0;
     });
 
@@ -282,8 +250,17 @@ function buildDetail(d){
     `<tr><td>${code} — ${label}</td><td class="val">${fmtPct(v)}</td></tr>`
   ).join('');
 
+  const cls = classifyHs(d.hs);
+
   return `
     <div class="detail-inner">
+      <div class="classification-grid">
+        ${cls.section ? `<div class="classif-chip"><span class="k">Section</span><span class="v">${escapeHtml(cls.section)}</span></div>` : ''}
+        <div class="classif-chip"><span class="k">Chapter</span><span class="v">${escapeHtml(cls.chapter)}</span></div>
+        ${cls.heading ? `<div class="classif-chip"><span class="k">Heading</span><span class="v">${escapeHtml(cls.heading)}</span></div>` : ''}
+        ${cls.subheading ? `<div class="classif-chip"><span class="k">Subheading</span><span class="v">${escapeHtml(cls.subheading)}</span></div>` : ''}
+      </div>
+
       <table class="duty-table">
         <thead><tr><th>Component</th><th style="text-align:right">Rate</th></tr></thead>
         <tbody>
@@ -293,7 +270,17 @@ function buildDetail(d){
       </table>
       ${(d.cd > 100 || d.sd > 100) ? '<p style="font-size:11px;color:var(--text-soft);margin-top:8px;">This entry carries a specific duty amount (not a percentage) per the source schedule.</p>' : ''}
       ${buildRefValueMini(d)}
-      ${buildCompareMini(d)}
+
+      <div class="section-title" style="padding:10px 0 2px;">FY 2026–27 vs FY 2025–26</div>
+      ${buildFyTable(d)}
+
+      <div class="section-title" style="padding:10px 0 2px;">Additional fields</div>
+      ${buildFieldList(d)}
+
+      <button class="calc-cta" data-action="open-calc" data-hs="${d.hs}">
+        <span class="material-icons">calculate</span>Calculate duty for this HS code
+      </button>
+
       <div class="actions-row">
         <button class="mini-btn" data-action="copy-hs" data-hs="${d.hs}"><span class="material-icons">tag</span>Copy HS</button>
         <button class="mini-btn" data-action="copy-summary" data-hs="${d.hs}"><span class="material-icons">content_copy</span>Copy summary</button>
@@ -305,6 +292,55 @@ function buildDetail(d){
   `;
 }
 
+function buildFyTable(d){
+  const prev = d.prev;
+  if (!prev){
+    return `<div class="compare-banner flat"><span class="material-icons">info</span>Previous fiscal year data not available.</div>`;
+  }
+  const rows = [
+    ['CD', d.cd, prev.cd], ['RD', d.rd, prev.rd], ['SD', d.sd, prev.sd],
+    ['VAT', d.vat, prev.vat], ['AIT', d.ait, prev.ait], ['AT', d.at, prev.at],
+    ['TTI', d.tti, prev.tti],
+  ];
+  const body = rows.map(([label, curr, prv]) => {
+    const chg = fyChangeLabel(curr, prv);
+    return `<tr><td>${label}</td><td class="num">${fmtPct(curr)}</td><td class="num">${fmtPct(prv)}</td><td class="num ${chg.cls}">${chg.text}</td></tr>`;
+  }).join('');
+  const changed = rows.filter(([,c,p]) => c != null && p != null && Math.abs(c - p) > 0.001);
+  let whatsChanged;
+  if (!changed.length){
+    whatsChanged = 'No duty components changed for this HS code between FY 2025–26 and FY 2026–27.';
+  } else {
+    const parts = changed.map(([label, c, p]) => `${label} moved from ${fmtPct(p)} to ${fmtPct(c)}`);
+    whatsChanged = `What's changed: ${parts.join('; ')}.`;
+  }
+  return `
+    <table class="fy-table">
+      <thead><tr><th>Duty</th><th style="text-align:right">FY 26–27</th><th style="text-align:right">FY 25–26</th><th style="text-align:right">Change</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+    <div class="whats-changed">${escapeHtml(whatsChanged)}</div>
+  `;
+}
+
+function buildFieldList(d){
+  const fields = [
+    ['Unit', d.unit || null],
+    ['Import policy notes', d.notes || null],
+    ['Conditions', d.conditions || null],
+    ['Restrictions', d.restrictions || null],
+    ['Exemptions', d.exemptions || null],
+    ['Legal / SRO references', d.legalRef || null],
+    ['Required documents', d.documents || null],
+  ];
+  return `<div class="field-list">` + fields.map(([k, v]) => `
+    <div class="field-row">
+      <div class="fk">${escapeHtml(k)}</div>
+      <div class="fv ${v ? '' : 'muted'}">${v ? escapeHtml(v) : 'Not specified in the FY 2026–27 schedule data'}</div>
+    </div>
+  `).join('') + `</div>`;
+}
+
 function buildRefValueMini(d){
   const entry = REF_VALUES.exact[d.hs] || REF_VALUES.prefix[d.hs.slice(0,4)];
   if (!entry) return '';
@@ -312,20 +348,14 @@ function buildRefValueMini(d){
   return `<p style="font-size:11.5px;color:var(--text-soft);margin-top:10px;"><b style="color:var(--text);">Min. reference value:</b> ${escapeHtml(amount)}${entry.note ? ' — ' + escapeHtml(entry.note) : ''}</p>`;
 }
 
-function buildCompareMini(d){
-  const prev = d.prev;
-  if (!prev) return `<div class="compare-banner flat"><span class="material-icons">info</span>No FY 2025-26 record for this code</div>`;
-  if (prev.tti === d.tti) return `<div class="compare-banner flat"><span class="material-icons">check_circle</span>Unchanged vs FY 2025-26</div>`;
-  const a = prev.tti ?? 0, b = d.tti ?? 0;
-  const up = (b - a) > 0;
-  return `<div class="compare-banner ${up ? 'up' : 'down'}">
-    <span class="material-icons">${up ? 'trending_up' : 'trending_down'}</span>
-    TTI ${fmtPct(prev.tti)} → ${fmtPct(d.tti)} vs FY 2025-26
-  </div>`;
-}
-
-// Delegate action buttons (copy / print / pdf / share)
+// Delegate action buttons (copy / print / pdf / share / open-calc)
 resultsEl.addEventListener('click', async (e) => {
+  const calcBtn = e.target.closest('.calc-cta');
+  if (calcBtn){
+    e.stopPropagation();
+    openCalculatorFor(calcBtn.getAttribute('data-hs'));
+    return;
+  }
   const btn = e.target.closest('.mini-btn');
   if (!btn) return;
   e.stopPropagation();

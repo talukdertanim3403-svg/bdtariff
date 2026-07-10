@@ -1,11 +1,14 @@
-const CACHE_NAME = 'bd-tariff-v2';
+const CACHE_NAME = 'customs-tariff-explorer-v3';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './views.js',
-  './more.js',
+  './home.js',
+  './calculator.js',
+  './developer.js',
+  './sections.js',
   './utils.js',
   './categories.js',
   './pdf.js',

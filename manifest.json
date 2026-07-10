@@ -1,13 +1,13 @@
 {
-  "name": "BD Tariff 26-27",
-  "short_name": "BD Tariff",
-  "description": "Search Bangladesh customs duty and tax rates by HS code or product, FY 2026-27.",
+  "name": "Customs Tariff Explorer",
+  "short_name": "Tariff Explorer",
+  "description": "Search Bangladesh customs duty and tax rates by HS code or product, with duty and BE calculators.",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./index.html",
   "display": "standalone",
-  "background_color": "#F5F7FA",
-  "theme_color": "#00693E",
+  "background_color": "#F6F7F9",
+  "theme_color": "#3F7FE0",
   "orientation": "portrait-primary",
   "lang": "en",
   "dir": "ltr",
@@ -22,6 +22,6 @@
   "shortcuts": [
     { "name": "Search", "short_name": "Search", "url": "./index.html?nav=home", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Categories", "short_name": "Categories", "url": "./index.html?nav=categories", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Favorites", "short_name": "Favorites", "url": "./index.html?nav=favorites", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Duty Calculator", "short_name": "Calculator", "url": "./index.html?nav=calculator", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }
