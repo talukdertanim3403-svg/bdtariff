@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BD Tariff 26-27</title>
+<meta name="description" content="Search Bangladesh customs duty and tax rates by HS code or product description, FY 2026-27.">
+<meta name="theme-color" content="#00693E">
+<link rel="canonical" href="./index.html">
+<meta property="og:title" content="BD Tariff 26-27">
+<meta property="og:description" content="Search Bangladesh customs duty and tax rates by HS code or product, FY 2026-27.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BD Tariff 26-27">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"BD Tariff 26-27","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Search Bangladesh customs duty and tax rates by HS code or product, FY 2026-27."}
+</script>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="topbar-title">BD Tariff 26-27</div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <span class="material-icons">dark_mode</span>
+    </button>
+  </header>
+
+  <!-- ===================== HOME / SEARCH VIEW ===================== -->
+  <section class="view" id="view-home">
+
+    <div class="search-sticky">
+      <div class="search-card">
+        <span class="material-icons" style="color:var(--text-soft);">search</span>
+        <input id="search" type="text" placeholder="Search HS code or product..." autocomplete="off" spellcheck="false">
+        <button class="icon-btn" id="clearBtn" aria-label="Clear search"><span class="material-icons">close</span></button>
+        <button class="icon-btn" id="micBtn" aria-label="Voice search"><span class="material-icons">mic</span></button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-chip"><span class="num" id="totalCount">0</span><span class="lbl">HS Codes</span></div>
+      <div class="stat-chip"><span class="num" id="chapterCount">0</span><span class="lbl">Chapters</span></div>
+      <div class="stat-chip"><span class="num" id="lastUpdated">—</span><span class="lbl">Updated</span></div>
+    </div>
+
+    <div class="results-wrap">
+      <div class="results-count" id="resultsCount"></div>
+      <div id="results"></div>
+      <button class="load-more" id="loadMore" style="display:none;">Show more results</button>
+    </div>
+
+    <div id="summaryCard" class="summary-card"></div>
+  </section>
+
+  <!-- ===================== CATEGORIES VIEW ===================== -->
+  <section class="view" id="view-categories" hidden>
+    <div class="page-header"><h2>Categories</h2><p>Browse HS codes by industry group</p></div>
+    <div class="category-grid" id="categoryGrid"></div>
+  </section>
+
+  <!-- ===================== FAVORITES VIEW ===================== -->
+  <section class="view" id="view-favorites" hidden>
+    <div class="page-header"><h2>Favorites</h2><p>Saved HS codes for quick access</p></div>
+    <div class="mini-toolbar">
+      <div class="mini-search"><span class="material-icons">search</span><input id="favSearch" placeholder="Search favorites..."></div>
+      <select id="favSort" class="mini-select">
+        <option value="recent">Recently added</option>
+        <option value="hs">HS code (A–Z)</option>
+        <option value="tti_desc">Tax % (high–low)</option>
+        <option value="tti_asc">Tax % (low–high)</option>
+      </select>
+    </div>
+    <div id="favResults"></div>
+  </section>
+
+  <!-- ===================== HISTORY VIEW ===================== -->
+  <section class="view" id="view-history" hidden>
+    <div class="page-header-row">
+      <div><h2>Search history</h2><p>Your recent searches</p></div>
+      <button class="text-btn danger" id="clearAllHistory">Clear all</button>
+    </div>
+    <div id="historyResults"></div>
+  </section>
+
+  <!-- ===================== MORE VIEW ===================== -->
+  <section class="view" id="view-more" hidden>
+    <div class="page-header"><h2>More</h2></div>
+    <div class="more-list" id="moreList">
+      <button class="more-item" data-panel="about"><span class="material-icons">info</span><span>About</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="portfolio"><span class="material-icons">badge</span><span>Developer Portfolio</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="contact"><span class="material-icons">mail</span><span>Contact</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="settings"><span class="material-icons">settings</span><span>Settings</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" id="shareAppBtn"><span class="material-icons">share</span><span>Share app</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" id="rateAppBtn"><span class="material-icons">star_rate</span><span>Rate app</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" id="checkUpdatesBtn"><span class="material-icons">system_update</span><span>Check for updates</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="privacy"><span class="material-icons">privacy_tip</span><span>Privacy policy</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="terms"><span class="material-icons">gavel</span><span>Terms</span><span class="material-icons chev">chevron_right</span></button>
+      <button class="more-item" data-panel="feedback"><span class="material-icons">feedback</span><span>Feedback</span><span class="material-icons chev">chevron_right</span></button>
+    </div>
+
+    <!-- Sub-panels -->
+    <div class="panel" id="panel-about" hidden></div>
+    <div class="panel" id="panel-portfolio" hidden></div>
+    <div class="panel" id="panel-contact" hidden></div>
+    <div class="panel" id="panel-settings" hidden></div>
+    <div class="panel" id="panel-privacy" hidden></div>
+    <div class="panel" id="panel-terms" hidden></div>
+    <div class="panel" id="panel-feedback" hidden></div>
+  </section>
+
+  <button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
+    <span class="material-icons">keyboard_arrow_up</span>
+  </button>
+
+  <div class="fab-wrap" id="fabWrap">
+    <div class="fab-menu" id="fabMenu" hidden>
+      <button class="fab-mini" data-fab="recent"><span class="material-icons">history</span>Recent</button>
+      <button class="fab-mini" data-fab="favorites"><span class="material-icons">star</span>Favorites</button>
+      <button class="fab-mini" data-fab="contact"><span class="material-icons">mail</span>Contact</button>
+      <button class="fab-mini" data-fab="top"><span class="material-icons">arrow_upward</span>Top</button>
+    </div>
+    <button class="fab" id="fabBtn" aria-label="Quick actions"><span class="material-icons">add</span></button>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-nav="home"><span class="material-icons">home</span>Home</button>
+    <button class="nav-item" data-nav="categories"><span class="material-icons">category</span>Categories</button>
+    <button class="nav-item" data-nav="favorites"><span class="material-icons">star_border</span>Favorites</button>
+    <button class="nav-item" data-nav="history"><span class="material-icons">schedule</span>History</button>
+    <button class="nav-item" data-nav="more"><span class="material-icons">more_horiz</span>More</button>
+  </nav>
+
+</div>
+
+<script src="data.js"></script>
+<script src="utils.js"></script>
+<script src="categories.js"></script>
+<script src="pdf.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
+<script src="more.js"></script>
+</body>
+</html>

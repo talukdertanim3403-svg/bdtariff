@@ -1,0 +1,137 @@
+// ---------- Formatting ----------
+function fmt(n){
+  if (n === null || n === undefined) return '—';
+  return (n % 1 === 0) ? n.toFixed(0) : n.toFixed(2);
+}
+function fmtPct(n){
+  if (n === null || n === undefined) return '—';
+  return fmt(n) + '%';
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function highlight(text, terms, wholeWord){
+  if (!terms || !terms.length) return escapeHtml(text);
+  let escaped = escapeHtml(text);
+  terms.forEach(t => {
+    if (!t) return;
+    const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = wholeWord ? ('\\b(' + esc + ')\\b') : ('(' + esc + ')');
+    const re = new RegExp(pattern, 'ig');
+    escaped = escaped.replace(re, '<mark>$1</mark>');
+  });
+  return escaped;
+}
+function stampClass(tti){
+  if (tti === null || tti === undefined) return 'gray';
+  if (tti <= 10) return 'green';
+  if (tti <= 30) return 'amber';
+  return 'red';
+}
+
+// ---------- Debounce ----------
+function debounce(fn, wait){
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), wait);
+  };
+}
+
+// ---------- Local storage helpers (favorites / history) ----------
+const LS_FAVORITES = 'tariff_favorites_v1';
+const LS_HISTORY = 'tariff_history_v1';
+
+function getFavorites(){
+  try { return JSON.parse(localStorage.getItem(LS_FAVORITES) || '[]'); }
+  catch(e){ return []; }
+}
+function isFavorite(hs){
+  return getFavorites().includes(hs);
+}
+function toggleFavorite(hs){
+  let favs = getFavorites();
+  if (favs.includes(hs)) favs = favs.filter(x => x !== hs);
+  else favs.unshift(hs);
+  localStorage.setItem(LS_FAVORITES, JSON.stringify(favs.slice(0, 100)));
+  return favs.includes(hs);
+}
+
+function getHistory(){
+  let raw;
+  try { raw = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]'); }
+  catch(e){ return []; }
+  if (!Array.isArray(raw)) return [];
+  return raw.map(item => (typeof item === 'string') ? { q: item, ts: Date.now() } : item);
+}
+function addHistory(query){
+  if (!query) return;
+  let hist = getHistory().filter(item => item.q.toLowerCase() !== query.toLowerCase());
+  hist.unshift({ q: query, ts: Date.now() });
+  localStorage.setItem(LS_HISTORY, JSON.stringify(hist.slice(0, 60)));
+}
+function removeHistoryItem(query){
+  const hist = getHistory().filter(item => item.q !== query);
+  localStorage.setItem(LS_HISTORY, JSON.stringify(hist));
+}
+function clearHistory(){
+  localStorage.removeItem(LS_HISTORY);
+}
+
+// ---------- Theme ----------
+function getTheme(){
+  return localStorage.getItem('tariff_theme') || 'auto';
+}
+function setTheme(mode){
+  localStorage.setItem('tariff_theme', mode);
+  applyTheme();
+}
+function applyTheme(){
+  const mode = getTheme();
+  const root = document.documentElement;
+  if (mode === 'auto') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', mode);
+}
+function toggleTheme(){
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const current = getTheme();
+  const effectiveDark = current === 'dark' || (current === 'auto' && prefersDark);
+  setTheme(effectiveDark ? 'light' : 'dark');
+}
+
+// ---------- Copy to clipboard ----------
+async function copyText(text){
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch(e){
+    return false;
+  }
+}
+
+// ---------- Share ----------
+async function shareText(title, text){
+  if (navigator.share){
+    try { await navigator.share({ title, text }); return true; }
+    catch(e){ return false; }
+  }
+  return copyText(text);
+}
+
+// ---------- Toast ----------
+let toastTimer;
+function showToast(msg){
+  let el = document.getElementById('toast');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
