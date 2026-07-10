@@ -80,6 +80,19 @@ function clearHistory(){
   localStorage.removeItem(LS_HISTORY);
 }
 
+// ---------- Recently viewed (separate from search history) ----------
+const LS_RECENT_VIEWED = 'tariff_recent_viewed_v1';
+function addRecentlyViewed(hs){
+  if (!hs) return;
+  let list = getRecentlyViewed().filter(item => item.hs !== hs);
+  list.unshift({ hs, ts: Date.now() });
+  localStorage.setItem(LS_RECENT_VIEWED, JSON.stringify(list.slice(0, 40)));
+}
+function getRecentlyViewed(){
+  try { const raw = JSON.parse(localStorage.getItem(LS_RECENT_VIEWED) || '[]'); return Array.isArray(raw) ? raw : []; }
+  catch(e){ return []; }
+}
+
 // ---------- Theme ----------
 function getTheme(){
   return localStorage.getItem('tariff_theme') || 'auto';
