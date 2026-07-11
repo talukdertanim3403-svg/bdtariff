@@ -1,4 +1,4 @@
-const CACHE_NAME = 'customs-tariff-explorer-v8';
+const CACHE_NAME = 'customs-tariff-explorer-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,8 @@ const ASSETS = [
   './icon-512.png',
   './icon-maskable-192.png',
   './icon-maskable-512.png',
+  './photo.jpg',
+  './resume.pdf',
 ];
 
 self.addEventListener('install', (event) => {
