@@ -76,6 +76,42 @@ async function shareSummary(d){
   await shareText(`HS ${d.hs} — Duty Summary`, summaryPlainText(d));
 }
 
+// ---------- JPEG export (html2canvas) ----------
+async function captureCardAsJpeg(filename){
+  if (!window.html2canvas){
+    showToast('Image library still loading — try again');
+    return;
+  }
+  const card = document.getElementById('summaryCard');
+  const prevStyle = { display: card.style.display, position: card.style.position, left: card.style.left, top: card.style.top, zIndex: card.style.zIndex };
+  card.style.display = 'block';
+  card.style.position = 'fixed';
+  card.style.left = '-9999px';
+  card.style.top = '0';
+  card.style.zIndex = '-1';
+  try {
+    const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff' });
+    const url = canvas.toDataURL('image/jpeg', 0.95);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+  } catch(err){
+    showToast('Could not generate image');
+  } finally {
+    card.style.display = prevStyle.display;
+    card.style.position = prevStyle.position;
+    card.style.left = prevStyle.left;
+    card.style.top = prevStyle.top;
+    card.style.zIndex = prevStyle.zIndex;
+  }
+}
+
+async function downloadSummaryJpeg(d){
+  renderSummaryCard(d);
+  await captureCardAsJpeg(`HS-${d.hs}-duty-summary.jpg`);
+}
+
 // ---------- PDF download (jsPDF) ----------
 async function downloadSummaryPdf(d){
   if (!window.jspdf){

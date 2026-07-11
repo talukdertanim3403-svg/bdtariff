@@ -191,18 +191,23 @@ function renderBeDoc(d, product, inputs, r){
     <div class="actions-row" style="margin-top:12px;">
       <button class="mini-btn" id="bePrintBtn"><span class="material-icons">print</span>Print</button>
       <button class="mini-btn" id="bePdfBtn"><span class="material-icons">picture_as_pdf</span>PDF</button>
+      <button class="mini-btn" id="beJpegBtn"><span class="material-icons">image</span>JPEG</button>
       <button class="mini-btn" id="beShareBtn"><span class="material-icons">share</span>Share</button>
     </div>
   `;
   document.getElementById('bePrintBtn').addEventListener('click', () => printBeDoc(d, product, inputs, r, now));
   document.getElementById('bePdfBtn').addEventListener('click', () => downloadBeDocPdf(d, product, inputs, r, now));
+  document.getElementById('beJpegBtn').addEventListener('click', async () => {
+    printBeDoc(d, product, inputs, r, now, true);
+    await captureCardAsJpeg(`BE-worksheet-HS-${d.hs}.jpg`);
+  });
   document.getElementById('beShareBtn').addEventListener('click', async () => {
     const text = `Bill of Entry Worksheet — HS ${d.hs}\nItem: ${product}\nAssessable Value: BDT ${fmtMoney(r.av)}\nGrand Total: BDT ${fmtMoney(r.total)}`;
     await shareText('BE Worksheet', text);
   });
 }
 
-function printBeDoc(d, product, inputs, r, now){
+function printBeDoc(d, product, inputs, r, now, skipPrint){
   const card = document.getElementById('summaryCard');
   card.innerHTML = `
     <div class="summary-header">
@@ -223,7 +228,7 @@ function printBeDoc(d, product, inputs, r, now){
     </table>
     <span class="summary-status flat">Estimate only — not an official Bill of Entry</span>
   `;
-  setTimeout(() => window.print(), 60);
+  if (!skipPrint) setTimeout(() => window.print(), 60);
 }
 
 async function downloadBeDocPdf(d, product, inputs, r, now){

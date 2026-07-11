@@ -202,6 +202,7 @@ function appendCards(highlightTerms, wholeWordFlag){
       if (willOpen && !detail.dataset.built){
         detail.innerHTML = buildDetail(d);
         detail.dataset.built = '1';
+        wireDetailExtras(detail, d, card);
       }
       if (willOpen) addRecentlyViewed(d.hs);
       detail.style.maxHeight = willOpen ? detail.scrollHeight + 'px' : 0;
@@ -274,6 +275,9 @@ function buildDetail(d){
       <div class="section-title" style="padding:10px 0 2px;">FY 2026–27 vs FY 2025–26</div>
       ${buildFyTable(d)}
 
+      <div class="section-title" style="padding:10px 0 2px;">Import cost simulation</div>
+      ${buildImportSimMarkup(d)}
+
       <div class="section-title" style="padding:10px 0 2px;">Additional fields</div>
       ${buildFieldList(d)}
 
@@ -286,10 +290,68 @@ function buildDetail(d){
         <button class="mini-btn" data-action="copy-summary" data-hs="${d.hs}"><span class="material-icons">content_copy</span>Copy summary</button>
         <button class="mini-btn" data-action="print" data-hs="${d.hs}"><span class="material-icons">print</span>Print</button>
         <button class="mini-btn" data-action="pdf" data-hs="${d.hs}"><span class="material-icons">picture_as_pdf</span>PDF</button>
+        <button class="mini-btn" data-action="jpeg" data-hs="${d.hs}"><span class="material-icons">image</span>JPEG</button>
         <button class="mini-btn" data-action="share" data-hs="${d.hs}"><span class="material-icons">share</span>Share</button>
       </div>
     </div>
   `;
+}
+
+// ---------- Import Cost Simulation (default: 1 USD @ 123 BDT) ----------
+function buildImportSimMarkup(d){
+  return `
+    <div class="sim-box" data-hs="${d.hs}">
+      <div class="sim-inputs">
+        <label>Invoice value (USD)<input type="number" class="sim-cif" min="0" step="any" value="1"></label>
+        <label>Exchange rate (BDT)<input type="number" class="sim-rate" min="0" step="any" value="123"></label>
+        <label>Freight (USD)<input type="number" class="sim-freight" min="0" step="any" value="0"></label>
+        <label>Insurance (USD)<input type="number" class="sim-insurance" min="0" step="any" value="0"></label>
+        <label>Quantity<input type="number" class="sim-qty" min="0" step="any" value="1"></label>
+      </div>
+      <div class="sim-result"></div>
+      <div class="sim-sentence"></div>
+    </div>
+  `;
+}
+
+function wireDetailExtras(detailEl, d, cardEl){
+  const box = detailEl.querySelector('.sim-box');
+  if (!box) return;
+  const cifEl = box.querySelector('.sim-cif');
+  const rateEl = box.querySelector('.sim-rate');
+  const freightEl = box.querySelector('.sim-freight');
+  const insuranceEl = box.querySelector('.sim-insurance');
+  const qtyEl = box.querySelector('.sim-qty');
+  const resultEl = box.querySelector('.sim-result');
+  const sentenceEl = box.querySelector('.sim-sentence');
+
+  function recalc(){
+    const inputs = {
+      cif: parseFloat(cifEl.value) || 0,
+      freight: parseFloat(freightEl.value) || 0,
+      insurance: parseFloat(insuranceEl.value) || 0,
+      rate: parseFloat(rateEl.value) || 0,
+      qty: parseFloat(qtyEl.value) || 0,
+    };
+    const r = computeDutyCascade(d, inputs);
+    const govDuties = r.cd + r.rd + r.sd + r.vat + r.ait + r.at;
+    resultEl.innerHTML = `
+      <div class="calc-result-row"><span class="k">Assessable Value</span><span>BDT ${fmtMoney(r.av)}</span></div>
+      <div class="calc-result-row"><span class="k">CD</span><span>BDT ${fmtMoney(r.cd)}</span></div>
+      <div class="calc-result-row"><span class="k">RD</span><span>BDT ${fmtMoney(r.rd)}</span></div>
+      <div class="calc-result-row"><span class="k">SD</span><span>BDT ${fmtMoney(r.sd)}</span></div>
+      <div class="calc-result-row"><span class="k">VAT</span><span>BDT ${fmtMoney(r.vat)}</span></div>
+      <div class="calc-result-row"><span class="k">AIT</span><span>BDT ${fmtMoney(r.ait)}</span></div>
+      <div class="calc-result-row"><span class="k">AT</span><span>BDT ${fmtMoney(r.at)}</span></div>
+      <div class="calc-result-row"><span class="k">Total government duties</span><span>BDT ${fmtMoney(govDuties)}</span></div>
+      <div class="calc-result-row total"><span class="k">Final landed cost</span><span>BDT ${fmtMoney(r.total)}</span></div>
+    `;
+    sentenceEl.textContent = `For every USD ${fmtMoney(inputs.cif || 1)} imported at an exchange rate of ${fmtMoney(inputs.rate)} BDT, the estimated duty payable is ৳${fmtMoney(govDuties)}, and the estimated landed cost is ৳${fmtMoney(r.total)}.`;
+    if (cardEl.classList.contains('open')) detailEl.style.maxHeight = detailEl.scrollHeight + 'px';
+  }
+
+  [cifEl, rateEl, freightEl, insuranceEl, qtyEl].forEach(el => el.addEventListener('input', debounce(recalc, 150)));
+  recalc();
 }
 
 function buildFyTable(d){
@@ -375,6 +437,8 @@ resultsEl.addEventListener('click', async (e) => {
     printSummary(d);
   } else if (action === 'pdf'){
     downloadSummaryPdf(d);
+  } else if (action === 'jpeg'){
+    downloadSummaryJpeg(d);
   } else if (action === 'share'){
     shareSummary(d);
   }

@@ -530,3 +530,22 @@ nav.bottom-nav{
   border-radius:10px;padding:12px;font-size:13.5px;font-weight:600;cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:8px;
 }
+
+/* ============================================================
+   Import Cost Simulation (inside expanded detail card)
+   ============================================================ */
+.sim-box{background:var(--bg);border-radius:12px;padding:12px;margin:6px 0 4px;}
+.sim-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;}
+.sim-inputs label{font-size:10.5px;color:var(--text-soft);display:flex;flex-direction:column;gap:3px;}
+.sim-inputs input{
+  border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;
+  background:var(--card);color:var(--text);font-family:inherit;
+}
+.sim-result{margin-top:4px;}
+.sim-sentence{
+  font-size:12px;color:var(--text-soft);background:var(--card);border-radius:8px;
+  padding:10px 12px;margin-top:8px;line-height:1.5;
+}
+
+/* ---------- Infinite scroll sentinel (Categories) ---------- */
+.load-sentinel{height:1px;}

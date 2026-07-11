@@ -88,30 +88,54 @@ function openCategoryDetail(id, name){
   const catSortEl = document.getElementById('catSort');
   const catResultsEl = document.getElementById('catResults');
 
-  function render(){
-    let list = dataForCategory(id);
-    const q = (catSearchEl.value || '').trim().toLowerCase();
-    if (q) list = list.filter(d => d.hs.includes(q) || d._descLower.includes(q));
-    const sort = catSortEl.value;
-    if (sort === 'hs') list = list.slice().sort((a,b) => a.hs.localeCompare(b.hs));
-    else if (sort === 'tti_desc') list = list.slice().sort((a,b) => (b.tti ?? -1) - (a.tti ?? -1));
-    else if (sort === 'tti_asc') list = list.slice().sort((a,b) => (a.tti ?? 9e9) - (b.tti ?? 9e9));
+  const PAGE_SIZE = 40;
+  let fullList = [];
+  let renderedCount = 0;
+  let currentHighlight = [];
+  let sentinelObserver = null;
 
-    document.getElementById('catCount').textContent = `${list.length.toLocaleString()} HS lines`;
-    catResultsEl.innerHTML = '';
-    if (!list.length){
+  function renderNextPage(){
+    if (renderedCount >= fullList.length) return;
+    const batch = fullList.slice(renderedCount, renderedCount + PAGE_SIZE);
+    const frag = document.createDocumentFragment();
+    batch.forEach(d => frag.appendChild(buildCardEl(d, currentHighlight, false)));
+    // insert before the sentinel so the sentinel always stays last
+    const sentinel = document.getElementById('catSentinel');
+    catResultsEl.insertBefore(frag, sentinel);
+    renderedCount += batch.length;
+    if (sentinel) sentinel.dataset.loaded = String(renderedCount >= fullList.length ? 'all' : '');
+  }
+
+  function setupInfiniteScroll(){
+    if (sentinelObserver) sentinelObserver.disconnect();
+    const sentinel = document.getElementById('catSentinel');
+    if (!sentinel) return;
+    sentinelObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => { if (entry.isIntersecting) renderNextPage(); });
+    }, { root: null, rootMargin: '400px' });
+    sentinelObserver.observe(sentinel);
+  }
+
+  function render(){
+    fullList = dataForCategory(id);
+    const q = (catSearchEl.value || '').trim().toLowerCase();
+    currentHighlight = q ? [q] : [];
+    if (q) fullList = fullList.filter(d => d.hs.includes(q) || d._descLower.includes(q));
+    const sort = catSortEl.value;
+    if (sort === 'hs') fullList = fullList.slice().sort((a,b) => a.hs.localeCompare(b.hs));
+    else if (sort === 'tti_desc') fullList = fullList.slice().sort((a,b) => (b.tti ?? -1) - (a.tti ?? -1));
+    else if (sort === 'tti_asc') fullList = fullList.slice().sort((a,b) => (a.tti ?? 9e9) - (b.tti ?? 9e9));
+
+    document.getElementById('catCount').textContent = `${fullList.length.toLocaleString()} HS lines`;
+    renderedCount = 0;
+    if (!fullList.length){
       catResultsEl.innerHTML = `<div class="empty-state"><span class="material-icons">search_off</span><h3>No matches</h3></div>`;
+      if (sentinelObserver) sentinelObserver.disconnect();
       return;
     }
-    const frag = document.createDocumentFragment();
-    list.slice(0, 200).forEach(d => frag.appendChild(buildCardEl(d, q ? [q] : [], false)));
-    catResultsEl.appendChild(frag);
-    if (list.length > 200){
-      const note = document.createElement('div');
-      note.className = 'empty-inline';
-      note.textContent = `Showing first 200 of ${list.length.toLocaleString()} — narrow your search to see more.`;
-      catResultsEl.appendChild(note);
-    }
+    catResultsEl.innerHTML = `<div class="load-sentinel" id="catSentinel"></div>`;
+    setupInfiniteScroll();
+    renderNextPage();
   }
   catSearchEl.addEventListener('input', debounce(render, 120));
   catSortEl.addEventListener('change', render);
@@ -186,6 +210,7 @@ function buildCardEl(d, highlightTerms, wholeWordFlag){
     if (willOpen && !detail.dataset.built){
       detail.innerHTML = buildDetail(d);
       detail.dataset.built = '1';
+      wireDetailExtras(detail, d, card);
     }
     if (willOpen) addRecentlyViewed(d.hs);
     detail.style.maxHeight = willOpen ? detail.scrollHeight + 'px' : 0;
@@ -226,6 +251,7 @@ function wireCardActionDelegate(container){
     else if (action === 'copy-summary'){ const ok = await copyText(summaryPlainText(d)); flashCopied(btn, ok); showToast(ok ? 'Summary copied' : 'Could not copy'); }
     else if (action === 'print'){ printSummary(d); }
     else if (action === 'pdf'){ downloadSummaryPdf(d); }
+    else if (action === 'jpeg'){ downloadSummaryJpeg(d); }
     else if (action === 'share'){ shareSummary(d); }
   });
 }

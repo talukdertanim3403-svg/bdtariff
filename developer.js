@@ -12,7 +12,8 @@ const DEV_CONFIG = {
   email: 'your.email@example.com',        // TODO: replace with your real email
   linkedin: 'https://linkedin.com/in/your-profile', // TODO: replace
   github: 'https://github.com/your-username',       // TODO: replace
-  resumeUrl: '',   // TODO: add a resume file URL to enable the Download Resume button
+  resumeUrl: '',   // TODO: add a resume file URL to enable Download/View Resume
+  whatsapp: '',    // Intentionally blank — no phone number is stored (see note below)
   summary: 'Supply chain and trade documentation professional specializing in LC/TT payment instruments, vendor negotiation, and import operations across multiple business units. Builds practical internal tools to simplify procurement workflows.',
   experience: [
     { org: 'Akij Venture Group', title: 'Foreign Procurement & Import Operations', period: 'Current' },
@@ -71,6 +72,7 @@ function renderDeveloperView(){
 
     <div class="dev-actions">
       <button class="primary-btn" id="devContactBtn"><span class="material-icons">mail</span>Contact</button>
+      <button class="secondary-btn" id="devViewResumeBtn"><span class="material-icons">visibility</span>View resume</button>
       <button class="secondary-btn" id="devResumeBtn"><span class="material-icons">description</span>Download resume</button>
     </div>
     <div class="dev-actions" style="padding-top:0;">
@@ -80,9 +82,17 @@ function renderDeveloperView(){
   `;
 
   document.getElementById('devContactBtn').addEventListener('click', () => showView('contact'));
-  document.getElementById('devResumeBtn').addEventListener('click', () => {
+  document.getElementById('devViewResumeBtn').addEventListener('click', () => {
     if (DEV_CONFIG.resumeUrl){ window.open(DEV_CONFIG.resumeUrl, '_blank'); }
-    else { showToast('Resume link not configured yet'); }
+    else { showToast('Resume not configured yet — add a file and set resumeUrl in developer.js'); }
+  });
+  document.getElementById('devResumeBtn').addEventListener('click', () => {
+    if (DEV_CONFIG.resumeUrl){
+      const a = document.createElement('a');
+      a.href = DEV_CONFIG.resumeUrl;
+      a.download = 'Resume.pdf';
+      a.click();
+    } else { showToast('Resume not configured yet — add a file and set resumeUrl in developer.js'); }
   });
 
   renderContactView();
@@ -101,6 +111,7 @@ function renderContactView(){
       <div class="link-row"><span class="material-icons">mail</span><a href="mailto:${DEV_CONFIG.email}">${DEV_CONFIG.email}</a></div>
       <div class="link-row"><span class="material-icons">link</span><a href="${DEV_CONFIG.linkedin}" target="_blank" rel="noopener">LinkedIn</a></div>
       <div class="link-row"><span class="material-icons">code</span><a href="${DEV_CONFIG.github}" target="_blank" rel="noopener">GitHub</a></div>
+      <div class="link-row"><span class="material-icons">chat</span><span style="color:var(--text-soft);">WhatsApp not enabled (no phone number is stored)</span></div>
       <div class="link-row"><span class="material-icons">place</span><span>${DEV_CONFIG.location}</span></div>
       <div class="map-placeholder"><span class="material-icons">map</span>Map embed placeholder</div>
       <form id="contactForm" class="contact-form">
