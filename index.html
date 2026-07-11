@@ -188,5 +188,17 @@
 <script src="calculator.js"></script>
 <script src="compare.js"></script>
 <script src="developer.js"></script>
+<script>
+  // Runs only after every file above has fully loaded and defined its
+  // functions — the reliable place for first paint + shortcut deep-links.
+  buildHomeSections();
+  (function initFromQuery(){
+    const params = new URLSearchParams(location.search);
+    const nav = params.get('nav');
+    if (nav && typeof NAV_VIEWS !== 'undefined' && NAV_VIEWS.includes(nav) && nav !== 'home'){
+      showView(nav);
+    }
+  })();
+</script>
 </body>
 </html>

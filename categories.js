@@ -82,5 +82,5 @@ function dataForCategory(id){
   }
   const cat = CATEGORIES.find(c => c.id === id);
   if (!cat) return [];
-  return DATA.filter(cat.match);
+  return DATA.filter(d => cat.match(d.hs));
 }

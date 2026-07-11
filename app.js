@@ -1,5 +1,13 @@
 // ============================================================
 // Reference values (custom overrides support retained from original)
+// No built-in minimum-reference-value dataset ships with this
+// project, so this defaults to empty — buildRefValueMini() below
+// simply shows nothing until real data is supplied via the
+// 'refvalues_custom' localStorage override.
+// ============================================================
+// ============================================================
+// Reference values (REF_VALUES_BUILTIN is defined in data.js;
+// this just wires in optional local overrides on top of it)
 // ============================================================
 let REF_VALUES = REF_VALUES_BUILTIN;
 async function loadRefValueOverrides(){
@@ -593,6 +601,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 // ============================================================
-// Initial paint
+// Initial paint happens once home.js has loaded (see bottom of home.js) —
+// calling renderHome() here would silently no-op since buildHomeSections()
+// isn't defined yet at this point in the script load order.
 // ============================================================
-renderHome();

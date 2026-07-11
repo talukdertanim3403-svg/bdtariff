@@ -369,10 +369,3 @@ function renderRecentlyViewedPage(){
   list.forEach(d => frag.appendChild(buildCardEl(d, [], false)));
   root.appendChild(frag);
 }
-
-// ---------- Deep-link from manifest shortcuts (?nav=categories etc.) ----------
-(function initFromQuery(){
-  const params = new URLSearchParams(location.search);
-  const nav = params.get('nav');
-  if (nav && NAV_VIEWS.includes(nav) && nav !== 'home') showView(nav);
-})();

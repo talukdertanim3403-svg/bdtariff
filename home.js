@@ -22,7 +22,7 @@ function buildHomeSections(){
 
   homeSectionsEl.innerHTML = html;
   wireHomeSections();
-  updateCompareTray();
+  if (typeof updateCompareTray === 'function') updateCompareTray();
 }
 
 function miniDutyBadge(d){
