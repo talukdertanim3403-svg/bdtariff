@@ -12,6 +12,8 @@ const DEV_CONFIG = {
   email: 'your.email@example.com',        // TODO: replace with your real email
   linkedin: 'https://linkedin.com/in/your-profile', // TODO: replace
   github: 'https://github.com/your-username',       // TODO: replace
+  facebook: '',    // TODO: add your Facebook profile URL to enable this link
+  website: '',     // TODO: add your personal website URL to enable this link
   resumeUrl: '',   // TODO: add a resume file URL to enable Download/View Resume
   whatsapp: '',    // Intentionally blank — no phone number is stored (see note below)
   summary: 'Supply chain and trade documentation professional specializing in LC/TT payment instruments, vendor negotiation, and import operations across multiple business units. Builds practical internal tools to simplify procurement workflows.',
@@ -36,6 +38,7 @@ const DEV_CONFIG = {
 function renderDeveloperView(){
   const root = document.getElementById('developerRoot');
   root.innerHTML = `
+    <div class="dev-cover"></div>
     <div class="dev-hero">
       <div class="avatar-placeholder"><span class="material-icons">person</span></div>
       <h2>${escapeHtml(DEV_CONFIG.name)}</h2>
@@ -68,6 +71,12 @@ function renderDeveloperView(){
       <div class="chip-row">${DEV_CONFIG.skills.map(s => `<div class="chip">${escapeHtml(s)}</div>`).join('')}</div>
 
       <p class="mission-line">"${escapeHtml(DEV_CONFIG.mission)}"</p>
+
+      <div class="section-title">Resume</div>
+      <div class="resume-preview">
+        <span class="material-icons">description</span>
+        <span>${DEV_CONFIG.resumeUrl ? 'Resume ready to view or download.' : 'No resume file configured yet — set resumeUrl in developer.js.'}</span>
+      </div>
     </div>
 
     <div class="dev-actions">
@@ -78,6 +87,8 @@ function renderDeveloperView(){
     <div class="dev-actions" style="padding-top:0;">
       <a class="secondary-btn" href="${DEV_CONFIG.linkedin}" target="_blank" rel="noopener"><span class="material-icons">link</span>LinkedIn</a>
       <a class="secondary-btn" href="${DEV_CONFIG.github}" target="_blank" rel="noopener"><span class="material-icons">code</span>GitHub</a>
+      ${DEV_CONFIG.facebook ? `<a class="secondary-btn" href="${DEV_CONFIG.facebook}" target="_blank" rel="noopener"><span class="material-icons">groups</span>Facebook</a>` : ''}
+      ${DEV_CONFIG.website ? `<a class="secondary-btn" href="${DEV_CONFIG.website}" target="_blank" rel="noopener"><span class="material-icons">language</span>Website</a>` : ''}
     </div>
   `;
 
@@ -111,6 +122,8 @@ function renderContactView(){
       <div class="link-row"><span class="material-icons">mail</span><a href="mailto:${DEV_CONFIG.email}">${DEV_CONFIG.email}</a></div>
       <div class="link-row"><span class="material-icons">link</span><a href="${DEV_CONFIG.linkedin}" target="_blank" rel="noopener">LinkedIn</a></div>
       <div class="link-row"><span class="material-icons">code</span><a href="${DEV_CONFIG.github}" target="_blank" rel="noopener">GitHub</a></div>
+      ${DEV_CONFIG.facebook ? `<div class="link-row"><span class="material-icons">groups</span><a href="${DEV_CONFIG.facebook}" target="_blank" rel="noopener">Facebook</a></div>` : ''}
+      ${DEV_CONFIG.website ? `<div class="link-row"><span class="material-icons">language</span><a href="${DEV_CONFIG.website}" target="_blank" rel="noopener">Website</a></div>` : ''}
       <div class="link-row"><span class="material-icons">chat</span><span style="color:var(--text-soft);">WhatsApp not enabled (no phone number is stored)</span></div>
       <div class="link-row"><span class="material-icons">place</span><span>${DEV_CONFIG.location}</span></div>
       <div class="map-placeholder"><span class="material-icons">map</span>Map embed placeholder</div>

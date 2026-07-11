@@ -292,6 +292,7 @@ function buildDetail(d){
         <button class="mini-btn" data-action="pdf" data-hs="${d.hs}"><span class="material-icons">picture_as_pdf</span>PDF</button>
         <button class="mini-btn" data-action="jpeg" data-hs="${d.hs}"><span class="material-icons">image</span>JPEG</button>
         <button class="mini-btn" data-action="share" data-hs="${d.hs}"><span class="material-icons">share</span>Share</button>
+        <button class="mini-btn" data-action="compare" data-hs="${d.hs}"><span class="material-icons">compare_arrows</span>Compare</button>
       </div>
     </div>
   `;
@@ -439,6 +440,8 @@ resultsEl.addEventListener('click', async (e) => {
     downloadSummaryPdf(d);
   } else if (action === 'jpeg'){
     downloadSummaryJpeg(d);
+  } else if (action === 'compare'){
+    addToCompare(d.hs);
   } else if (action === 'share'){
     shareSummary(d);
   }
@@ -489,6 +492,74 @@ scanBtn.addEventListener('click', () => showToast('Barcode/QR scan — coming so
 applyTheme();
 document.getElementById('themeToggle').addEventListener('click', () => {
   toggleTheme();
+});
+
+// ============================================================
+// Header: search shortcut + overflow menu
+// ============================================================
+document.getElementById('headerSearchBtn').addEventListener('click', () => {
+  showView('home');
+  searchEl.focus();
+});
+
+const overflowBtn = document.getElementById('overflowBtn');
+const overflowMenu = document.getElementById('overflowMenu');
+const overflowBackdrop = document.getElementById('overflowBackdrop');
+function closeOverflowMenu(){ overflowMenu.hidden = true; overflowBackdrop.hidden = true; }
+overflowBtn.addEventListener('click', () => {
+  const willOpen = overflowMenu.hidden;
+  overflowMenu.hidden = !willOpen;
+  overflowBackdrop.hidden = !willOpen;
+});
+overflowBackdrop.addEventListener('click', closeOverflowMenu);
+
+const infoSheet = document.getElementById('infoSheet');
+const infoSheetBody = document.getElementById('infoSheetBody');
+function openInfoSheet(html){ infoSheetBody.innerHTML = html; infoSheet.hidden = false; }
+document.getElementById('infoSheetClose').addEventListener('click', () => { infoSheet.hidden = true; });
+infoSheet.addEventListener('click', (e) => { if (e.target === infoSheet) infoSheet.hidden = true; });
+
+overflowMenu.querySelectorAll('[data-overflow]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    closeOverflowMenu();
+    const action = btn.getAttribute('data-overflow');
+    if (action === 'share'){
+      const ok = await shareText('Customs Tariff Explorer', 'Search Bangladesh customs duty rates — ' + location.href);
+      if (!ok) showToast('Link copied to clipboard');
+    } else if (action === 'about'){
+      openInfoSheet(`
+        <h3>About Customs Tariff Explorer</h3>
+        <p>Search Bangladesh customs duty and tax rates by HS code, product, or keyword — CD, SD, RD, VAT, AIT, and AT — for FY 2026–27, with FY comparison, an import cost simulator, and duty/BE calculators.</p>
+        <p style="color:var(--text-soft);font-size:12px;">All figures are drawn from the published FY 2026–27 schedule and are provided for reference only — confirm with customs before filing.</p>
+      `);
+    } else if (action === 'privacy'){
+      openInfoSheet(`
+        <h3>Privacy &amp; Terms</h3>
+        <p><b>Privacy:</b> This app runs entirely on your device. Favorites, history, and settings are stored locally in your browser and are never transmitted anywhere.</p>
+        <p><b>Terms:</b> Provided for informational reference only, not legal or customs advice. Duty rates may change — verify against the official schedule before relying on them for filing.</p>
+      `);
+    }
+  });
+});
+
+// ============================================================
+// Ripple effect (Material-style) for buttons and cards
+// ============================================================
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('.ripple-target, button, .cat-card, .chip, .qa-btn, .nav-item, .card-main, .update-row, .history-row');
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple-fx';
+  const size = Math.max(rect.width, rect.height);
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  const prevPosition = getComputedStyle(el).position;
+  if (prevPosition === 'static') el.style.position = 'relative';
+  el.style.overflow = el.style.overflow || 'hidden';
+  el.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove());
 });
 
 // ============================================================

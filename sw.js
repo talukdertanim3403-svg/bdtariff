@@ -1,4 +1,4 @@
-const CACHE_NAME = 'customs-tariff-explorer-v5';
+const CACHE_NAME = 'customs-tariff-explorer-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './views.js',
   './home.js',
   './calculator.js',
+  './compare.js',
   './developer.js',
   './sections.js',
   './utils.js',

@@ -64,20 +64,41 @@ function getHistory(){
   try { raw = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]'); }
   catch(e){ return []; }
   if (!Array.isArray(raw)) return [];
-  return raw.map(item => (typeof item === 'string') ? { q: item, ts: Date.now() } : item);
+  const list = raw.map(item => (typeof item === 'string') ? { q: item, ts: Date.now(), pinned: false } : item);
+  return list.slice().sort((a,b) => {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return (b.ts || 0) - (a.ts || 0);
+  });
 }
 function addHistory(query){
   if (!query) return;
+  const existing = getHistory().find(item => item.q.toLowerCase() === query.toLowerCase());
   let hist = getHistory().filter(item => item.q.toLowerCase() !== query.toLowerCase());
-  hist.unshift({ q: query, ts: Date.now() });
+  hist.unshift({ q: query, ts: Date.now(), pinned: existing ? !!existing.pinned : false });
   localStorage.setItem(LS_HISTORY, JSON.stringify(hist.slice(0, 60)));
 }
 function removeHistoryItem(query){
   const hist = getHistory().filter(item => item.q !== query);
   localStorage.setItem(LS_HISTORY, JSON.stringify(hist));
 }
+function togglePinHistory(query){
+  const hist = getHistory().map(item => item.q === query ? { ...item, pinned: !item.pinned } : item);
+  localStorage.setItem(LS_HISTORY, JSON.stringify(hist));
+}
 function clearHistory(){
-  localStorage.removeItem(LS_HISTORY);
+  const pinned = getHistory().filter(item => item.pinned);
+  localStorage.setItem(LS_HISTORY, JSON.stringify(pinned));
+}
+
+function timeAgo(ts){
+  if (!ts) return '';
+  const diff = Date.now() - ts;
+  const min = 60000, hr = 3600000, day = 86400000;
+  if (diff < min) return 'Just now';
+  if (diff < hr) return Math.floor(diff / min) + 'm ago';
+  if (diff < day) return Math.floor(diff / hr) + 'h ago';
+  if (diff < day * 7) return Math.floor(diff / day) + 'd ago';
+  return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
 // ---------- Recently viewed (separate from search history) ----------

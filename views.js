@@ -4,7 +4,7 @@
 // reached via links from Home or Developer (no dedicated nav tab).
 // ============================================================
 const NAV_VIEWS = ['home', 'categories', 'calculator', 'becalc', 'developer'];
-const SUB_VIEWS = ['favorites', 'history', 'recently-viewed', 'contact'];
+const SUB_VIEWS = ['favorites', 'history', 'recently-viewed', 'contact', 'compare'];
 const ALL_VIEWS = NAV_VIEWS.concat(SUB_VIEWS);
 
 function showView(target){
@@ -20,6 +20,7 @@ function showView(target){
   if (target === 'favorites') renderFavoritesPage();
   if (target === 'history') renderHistoryPage();
   if (target === 'recently-viewed') renderRecentlyViewedPage();
+  if (target === 'compare' && typeof renderCompareView === 'function') renderCompareView();
   if (target === 'calculator' && typeof renderCalculatorView === 'function') renderCalculatorView();
   if (target === 'becalc' && typeof renderBeCalcView === 'function') renderBeCalcView();
   if (target === 'developer' && typeof renderDeveloperView === 'function') renderDeveloperView();
@@ -71,7 +72,7 @@ function openCategoryDetail(id, name){
     <div class="mini-toolbar">
       <div class="mini-search"><span class="material-icons">search</span><input id="catSearch" placeholder="Search within ${escapeHtml(name)}..."></div>
       <select id="catSort" class="mini-select">
-        <option value="default">Default order</option>
+        <option value="default">By chapter</option>
         <option value="hs">HS code (A–Z)</option>
         <option value="tti_desc">Tax % (high–low)</option>
         <option value="tti_asc">Tax % (low–high)</option>
@@ -93,12 +94,26 @@ function openCategoryDetail(id, name){
   let renderedCount = 0;
   let currentHighlight = [];
   let sentinelObserver = null;
+  let lastChapter = null;
+  let groupByChapter = true;
 
   function renderNextPage(){
     if (renderedCount >= fullList.length) return;
     const batch = fullList.slice(renderedCount, renderedCount + PAGE_SIZE);
     const frag = document.createDocumentFragment();
-    batch.forEach(d => frag.appendChild(buildCardEl(d, currentHighlight, false)));
+    batch.forEach(d => {
+      if (groupByChapter){
+        const chapter = classifyHs(d.hs).chapter;
+        if (chapter !== lastChapter){
+          lastChapter = chapter;
+          const header = document.createElement('div');
+          header.className = 'chapter-group-header';
+          header.textContent = chapter;
+          frag.appendChild(header);
+        }
+      }
+      frag.appendChild(buildCardEl(d, currentHighlight, false));
+    });
     // insert before the sentinel so the sentinel always stays last
     const sentinel = document.getElementById('catSentinel');
     catResultsEl.insertBefore(frag, sentinel);
@@ -122,12 +137,14 @@ function openCategoryDetail(id, name){
     currentHighlight = q ? [q] : [];
     if (q) fullList = fullList.filter(d => d.hs.includes(q) || d._descLower.includes(q));
     const sort = catSortEl.value;
-    if (sort === 'hs') fullList = fullList.slice().sort((a,b) => a.hs.localeCompare(b.hs));
+    groupByChapter = (sort === 'default');
+    if (sort === 'default' || sort === 'hs') fullList = fullList.slice().sort((a,b) => a.hs.localeCompare(b.hs));
     else if (sort === 'tti_desc') fullList = fullList.slice().sort((a,b) => (b.tti ?? -1) - (a.tti ?? -1));
     else if (sort === 'tti_asc') fullList = fullList.slice().sort((a,b) => (a.tti ?? 9e9) - (b.tti ?? 9e9));
 
     document.getElementById('catCount').textContent = `${fullList.length.toLocaleString()} HS lines`;
     renderedCount = 0;
+    lastChapter = null;
     if (!fullList.length){
       catResultsEl.innerHTML = `<div class="empty-state"><span class="material-icons">search_off</span><h3>No matches</h3></div>`;
       if (sentinelObserver) sentinelObserver.disconnect();
@@ -252,6 +269,7 @@ function wireCardActionDelegate(container){
     else if (action === 'print'){ printSummary(d); }
     else if (action === 'pdf'){ downloadSummaryPdf(d); }
     else if (action === 'jpeg'){ downloadSummaryJpeg(d); }
+    else if (action === 'compare'){ addToCompare(d.hs); }
     else if (action === 'share'){ shareSummary(d); }
   });
 }
@@ -291,11 +309,13 @@ function renderHistoryPage(){
     html += `<div class="section-title">${label}</div><div class="history-list">`;
     items.forEach(item => {
       const time = item.ts ? new Date(item.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+      const date = item.ts ? new Date(item.ts).toLocaleDateString([], {month:'short', day:'numeric'}) : '';
       html += `
-        <div class="history-row" data-query="${escapeHtml(item.q)}">
-          <span class="material-icons">history</span>
+        <div class="history-row ${item.pinned ? 'pinned' : ''}" data-query="${escapeHtml(item.q)}">
+          <span class="material-icons">${item.pinned ? 'push_pin' : 'history'}</span>
           <span class="history-q">${escapeHtml(item.q)}</span>
-          <span class="history-time">${time}</span>
+          <span class="history-time">${date} · ${time}</span>
+          <button class="icon-btn history-pin ${item.pinned ? 'active' : ''}" data-q="${escapeHtml(item.q)}" aria-label="Pin"><span class="material-icons">push_pin</span></button>
           <button class="icon-btn history-del" data-q="${escapeHtml(item.q)}" aria-label="Delete"><span class="material-icons">close</span></button>
         </div>`;
     });
@@ -305,7 +325,7 @@ function renderHistoryPage(){
 
   historyResultsEl.querySelectorAll('.history-row').forEach(row => {
     row.addEventListener('click', (e) => {
-      if (e.target.closest('.history-del')) return;
+      if (e.target.closest('.history-del') || e.target.closest('.history-pin')) return;
       showView('home');
       setQuery(row.getAttribute('data-query'));
     });
@@ -314,6 +334,13 @@ function renderHistoryPage(){
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       removeHistoryItem(btn.getAttribute('data-q'));
+      renderHistoryPage();
+    });
+  });
+  historyResultsEl.querySelectorAll('.history-pin').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePinHistory(btn.getAttribute('data-q'));
       renderHistoryPage();
     });
   });

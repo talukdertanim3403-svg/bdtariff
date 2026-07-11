@@ -32,10 +32,33 @@
 
   <header class="topbar">
     <div class="topbar-title">Customs Tariff Explorer</div>
-    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
-      <span class="material-icons">dark_mode</span>
-    </button>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" id="headerSearchBtn" aria-label="Search">
+        <span class="material-icons">search</span>
+      </button>
+      <button class="topbar-icon-btn" id="themeToggle" aria-label="Toggle dark mode">
+        <span class="material-icons">dark_mode</span>
+      </button>
+      <div class="overflow-wrap">
+        <button class="topbar-icon-btn" id="overflowBtn" aria-label="More options">
+          <span class="material-icons">more_vert</span>
+        </button>
+        <div class="overflow-menu" id="overflowMenu" hidden>
+          <button data-overflow="share"><span class="material-icons">share</span>Share app</button>
+          <button data-overflow="about"><span class="material-icons">info</span>About</button>
+          <button data-overflow="privacy"><span class="material-icons">privacy_tip</span>Privacy &amp; Terms</button>
+        </div>
+      </div>
+    </div>
   </header>
+
+  <div class="overflow-sheet-backdrop" id="overflowBackdrop" hidden></div>
+  <div class="info-sheet" id="infoSheet" hidden>
+    <div class="info-sheet-card">
+      <button class="text-btn" id="infoSheetClose" style="float:right;"><span class="material-icons">close</span></button>
+      <div id="infoSheetBody"></div>
+    </div>
+  </div>
 
   <!-- ===================== HOME VIEW ===================== -->
   <section class="view" id="view-home">
@@ -125,6 +148,19 @@
     <div id="contactRoot"></div>
   </section>
 
+  <section class="view" id="view-compare" hidden>
+    <div id="compareRoot"></div>
+  </section>
+
+  <div class="compare-tray" id="compareTray" hidden>
+    <div class="compare-tray-inner">
+      <span class="material-icons">compare_arrows</span>
+      <span id="compareTrayText">Compare (0/2)</span>
+      <button class="text-btn" id="compareTrayClear">Clear</button>
+      <button class="primary-btn" id="compareTrayView" style="width:auto;padding:8px 16px;">View</button>
+    </div>
+  </div>
+
   <button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
     <span class="material-icons">keyboard_arrow_up</span>
   </button>
@@ -150,6 +186,7 @@
 <script src="views.js"></script>
 <script src="home.js"></script>
 <script src="calculator.js"></script>
+<script src="compare.js"></script>
 <script src="developer.js"></script>
 </body>
 </html>
