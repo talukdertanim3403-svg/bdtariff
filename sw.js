@@ -1,4 +1,4 @@
-const CACHE_NAME = 'customs-tariff-explorer-v10';
+const CACHE_NAME = 'customs-tariff-explorer-v11';
 const ASSETS = [
   './',
   './index.html',

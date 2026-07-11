@@ -126,7 +126,7 @@ async function downloadSummaryPdf(d){
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.setTextColor(63, 127, 224);
+  doc.setTextColor(53, 85, 216);
   doc.text('Customs Tariff Explorer', margin, y);
   y += 20;
   doc.setFontSize(11);
@@ -173,7 +173,7 @@ async function downloadSummaryPdf(d){
   y += 20;
 
   doc.setFontSize(13);
-  doc.setTextColor(63, 127, 224);
+  doc.setTextColor(53, 85, 216);
   doc.setFont('helvetica', 'bold');
   doc.text('Total Tax Incidence (TTI)', margin, y);
   doc.text(fmtPct(d.tti), 545 - margin, y, { align: 'right' });

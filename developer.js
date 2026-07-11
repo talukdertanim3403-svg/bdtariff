@@ -12,7 +12,7 @@ const DEV_CONFIG = {
   email: 'ehtanim01@gmail.com',
   linkedin: 'https://linkedin.com/in/ehtanim01',
   facebook: 'https://facebook.com/ehtanim01',
-  website: 'https://www.ehtanim01.blogspot.com',
+  website: 'https://ehtanim01.blogspot.com/?m=1',
   resumeUrl: 'resume.pdf',
   whatsapp: '',    // Intentionally blank — no phone number is stored (see note above)
   summary: 'Results-driven supply chain management professional with experience in procurement, sourcing, logistics coordination, and supplier management. Skilled in managing end-to-end supply chain activities including supplier sourcing, purchase order management, shipment follow-up, and import documentation, with strong relationships across vendors, freight partners, and banks.',

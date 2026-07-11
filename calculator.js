@@ -237,7 +237,7 @@ async function downloadBeDocPdf(d, product, inputs, r, now){
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const margin = 48;
   let y = margin;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(63, 127, 224);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(53, 85, 216);
   doc.text('Customs Tariff Explorer', margin, y); y += 20;
   doc.setFontSize(11); doc.setTextColor(90,90,90); doc.setFont('helvetica', 'normal');
   doc.text('Bill of Entry — Duty Worksheet (Estimate)', margin, y); y += 14;
