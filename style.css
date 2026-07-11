@@ -1,3 +1,9 @@
+/* Guarantee the `hidden` attribute always hides an element, no matter what
+   `display` value a later class rule sets — without this, any element that
+   both uses [hidden] for show/hide AND declares its own display (flex/fixed
+   panels, sheets, trays, etc.) can get stuck visible. */
+[hidden]{ display:none !important; }
+
 :root{
   --primary:#3F7FE0;
   --primary-dark:#2E5FB0;
